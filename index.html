@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="mr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>मिशन भरारी</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:#faf8f4;color:#222;font:16px/1.5 system-ui,"Noto Sans Devanagari",sans-serif}form{width:100%;max-width:380px;background:#fff;border:1px solid #e4dfd5;border-top:5px solid #c8102e;border-radius:14px;padding:24px}h1{margin:0 0 4px;font-size:24px;color:#a80d26}p{margin:0 0 16px;color:#555}label{display:block;font-weight:600;margin-bottom:6px}input{width:100%;padding:11px;font:inherit;border:1px solid #999;border-radius:8px}button{width:100%;margin-top:12px;padding:12px;font:inherit;font-weight:600;color:#fff;background:#a80d26;border:0;border-radius:8px;cursor:pointer}button:disabled{opacity:.6}#m{min-height:24px;margin:12px 0 0;color:#a80d26}</style></head>
+<body><form id="f"><h1>मिशन भरारी</h1><p>ठाणे जिल्हा परिषद · निकाल डॅशबोर्ड</p><label for="p">पासवर्ड / Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required autofocus aria-describedby="m"><button id="b">उघडा / Open</button><p id="m" role="status"></p></form>
+<script>
+(() => {
+  const M = {"s":"0rVRQeTAc8KtG1khHjmFRA==","n":3000000}, $ = (i) => document.getElementById(i);
+  $('f').addEventListener('submit', async (e) => {
+    e.preventDefault(); const m = $('m'), b = $('b'), say = (t) => { m.textContent = t; b.disabled = false; };
+    if (!window.crypto || !crypto.subtle || !window.DecompressionStream) return say('कृपया नवीन Chrome / Safari / Edge वापरा. Please use an up-to-date browser.');
+    b.disabled = true; m.textContent = 'उघडत आहे… Opening…';
+    const pw = $('p').value.toLowerCase().replace(/[^a-z0-9]/g, '');
+    let html;
+    try {
+      const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: Uint8Array.from(atob(M.s), (c) => c.charCodeAt(0)), iterations: M.n }, await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']), 384));
+      const id = [...raw.slice(32)].map((x) => x.toString(16).padStart(2, '0')).join('');
+      const r = await fetch('data/' + id + '.bin', { cache: 'no-cache' });
+      if (r.status === 404) return say('पासवर्ड चुकीचा आहे. Wrong password.');
+      if (!r.ok) throw 0;
+      const d = new Uint8Array(await r.arrayBuffer());
+      const gz = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, await crypto.subtle.importKey('raw', raw.slice(0, 32), 'AES-GCM', false, ['decrypt']), d.slice(12));
+      html = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    } catch (x) { return say('उघडता आले नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा. Could not open. Check your internet and try again.'); }
+    document.open(); document.write(html); document.close();
+  });
+})();
+</script></body></html>
